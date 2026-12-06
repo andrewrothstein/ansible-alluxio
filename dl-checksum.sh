@@ -1,22 +1,31 @@
 #!/usr/bin/env sh
 set -e
-DIR=~/Downloads
-MIRROR=http://downloads.alluxio.org/downloads/files
+MIRROR=https://downloads.alluxio.io/downloads/files
+DIR=$(mktemp -d)
+trap 'rm -rf "$DIR"' EXIT
 
 # https://downloads.alluxio.io/downloads/files/2.7.3/alluxio-2.7.3-bin.tar.gz
 
 dl()
 {
-    local ver=$1
-    local file="alluxio-${ver}-bin.tar.gz"
-    local url="${MIRROR}/${ver}/${file}"
-    local lfile="${DIR}/${file}"
-    if [ ! -e $lfile ];
-    then
-        curl -sSLf -o $lfile $url
+    ver=$1
+    file="alluxio-${ver}-bin.tar.gz"
+    url="${MIRROR}/${ver}/${file}"
+    lfile="${DIR}/${file}"
+    if ! curl -fsSL --proto '=https' --tlsv1.2 -o "$lfile" "$url"; then
+        echo "ERROR: failed to download $url" >&2
+        exit 1
     fi
-    printf "  # %s\n" $url
-    printf "  '%s': sha256:%s\n" $ver $(sha256sum $lfile | awk '{print $1}')
+    sum=$(sha256sum "$lfile" | awk '{print $1}')
+    rm -f "$lfile"
+    if ! printf '%s' "$sum" | grep -Eq '^[0-9a-f]{64}$'; then
+        echo "ERROR: bad sha256 for $url: '$sum'" >&2
+        exit 1
+    fi
+    printf "  # %s\n" "$url"
+    printf "  '%s': sha256:%s\n" "$ver" "$sum"
 }
 
-dl ${1:-2.9.3}
+for v in "${@:-2.9.5}"; do
+    dl "$v"
+done

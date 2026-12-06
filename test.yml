@@ -1,16 +1,19 @@
 ---
-- hosts: all
+- name: Testing andrewrothstein.alluxio
+  hosts: all
   vars:
-    openjdk_ver:
+    temurin_ver:
       major: 11
       minor: 0
-      patch: "14.1"
-      b: "1"
+      patch: '30'
+      b: '7'
   roles:
     - role: '{{ playbook_dir }}'
   tasks:
-    - command: sh -l -c 'alluxio version'
+    - name: Executing 'alluxio version'
+      ansible.builtin.command: sh -l -c 'alluxio version'
+      changed_when: false
       register: alluxio_test_output
-    - name: alluxio version
-      debug:
+    - name: Output from 'alluxio version'
+      ansible.builtin.debug:
         msg: '{{ alluxio_test_output.stdout }}'

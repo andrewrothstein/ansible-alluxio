@@ -1,58 +1,68 @@
 ---
-- include_role:
-    name: andrewrothstein.unarchive-deps
-- include_role:
+- name: Installing andrewrothstein.bash
+  ansible.builtin.include_role:
+    name: andrewrothstein.bash
+- name: Installing andrewrothstein.temurin
+  ansible.builtin.include_role:
     name: andrewrothstein.temurin
   vars:
-    openjdk_app: jre
-- name: check for install in {{ alluxio_install_dir }}
+    temurin_app: jre
+- name: Check for install in {{ alluxio_install_dir }}
   become: true
-  stat:
+  ansible.builtin.stat:
     path: '{{ alluxio_install_dir }}'
-  changed_when: False
+  changed_when: false
   register: alluxio_binary
-- when: not alluxio_binary.stat.exists
+- name: Downloading and installing alluxio
+  when: not alluxio_binary.stat.exists
   block:
-    - name: downloading {{ alluxio_tgz_url }}
+    - name: Downloading {{ alluxio_tgz_url }}
       become: true
       become_user: root
-      get_url:
+      ansible.builtin.get_url:
         url: '{{ alluxio_tgz_url }}'
         dest: '{{ alluxio_tmp_tgz }}'
         checksum: '{{ alluxio_checksum }}'
-        mode: 0644
-
-    - name: unarchiving {{ alluxio_tmp_tgz }}
+        mode: '644'
+        timeout: 120
+      register: alluxio_download
+      until: alluxio_download is succeeded
+      retries: 5
+      delay: 15
+    - name: Installing andrewrothstein.unarchivedeps
+      ansible.builtin.include_role:
+        name: andrewrothstein.unarchivedeps
+    - name: Unarchiving {{ alluxio_tmp_tgz }}
       become: true
       become_user: root
-      unarchive:
+      ansible.builtin.unarchive:
         remote_src: true
         src: '{{ alluxio_tmp_tgz }}'
         dest: '{{ alluxio_parent_install_dir }}'
         creates: '{{ alluxio_install_dir }}'
-    - name: linking {{ alluxio_install_link }} to {{ alluxio_install_dir }}
+    - name: Linking {{ alluxio_install_link }}
       become: true
       become_user: root
-      file:
+      ansible.builtin.file:
         src: '{{ alluxio_install_dir }}'
         dest: '{{ alluxio_install_link }}'
         state: link
   always:
-    - name: rm {{ alluxio_tmp_tgz }}
+    - name: Rm {{ alluxio_tmp_tgz }}
       become: true
       become_user: root
-      file:
+      ansible.builtin.file:
         path: '{{ alluxio_tmp_tgz }}'
         state: absent
 
-- name: augment default shell path...
+- name: Augment default shell path...
   become: true
   become_user: root
   with_items:
     - f: alluxio.sh
       d: /etc/profile.d
-      m: '0644'
-  template:
+      m: '644'
+  ansible.builtin.template:
     src: '{{ item.f }}.j2'
     dest: '{{ item.d }}/{{ item.f }}'
     mode: '{{ item.m }}'

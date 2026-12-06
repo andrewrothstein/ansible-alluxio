@@ -4,28 +4,35 @@ galaxy_info:
   company: BlackRock
   description: Apache Alluxio role
   galaxy_tags:
-  - development
+    - development
   license:
-  - MIT
+    - MIT
   min_ansible_version: 1.2
   platforms:
-  - name: Archlinux
-    versions:
-    - all
-  - name: Debian
-    versions:
-    - bullseye
-    - buster
-  - name: EL
-    versions:
-    - 8
-    - 9
-  - name: Fedora
-    versions:
-    - 36
-    - 37
-  - name: Ubuntu
-    versions:
-    - bionic
-    - focal
-    - jammy
+    - name: Alpine
+      versions:
+        - all
+    - name: ArchLinux
+      versions:
+        - all
+    - name: Debian
+      versions:
+        - bookworm
+        - trixie
+    - name: EL
+      versions:
+        - '10'
+        - '9'
+    - name: Fedora
+      versions:
+        - all
+    - name: Kali
+      versions:
+        - all
+    - name: Ubuntu
+      versions:
+        - jammy
+        - noble
+        - resolute
+  namespace: andrewrothstein
+  role_name: alluxio
